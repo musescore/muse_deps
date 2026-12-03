@@ -1,4 +1,4 @@
-if(BD_OS STREQUAL "windows")
+if(BD_OS STREQUAL "windows" OR DEP_STATIC)
     set(LIBTYPE STATIC)
 else()
     set(LIBTYPE SHARED)
