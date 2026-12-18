@@ -1,0 +1,87 @@
+diff --git a/source/vst/hosting/module_mac.mm b/source/vst/hosting/module_mac.mm
+index 4d8062e..096e9bb 100644
+--- a/source/vst/hosting/module_mac.mm
++++ b/source/vst/hosting/module_mac.mm
+@@ -39,6 +39,9 @@
+ #import <Cocoa/Cocoa.h>
+ #import <CoreFoundation/CoreFoundation.h>
+ 
++#include <set>
++#include <string>
++
+ #if !__has_feature(objc_arc)
+ #error this file needs to be compiled with automatic reference counting enabled
+ #endif
+@@ -206,11 +209,17 @@ public:
+ };
+ 
+ //------------------------------------------------------------------------
+-void findModulesInDirectory (NSURL* dirUrl, Module::PathList& result)
++using VisitedDirs = std::set<std::string>;
++
++//------------------------------------------------------------------------
++void findModulesInDirectory (NSURL* dirUrl, Module::PathList& result, VisitedDirs& visitedDirs)
+ {
+ 	dirUrl = [dirUrl URLByResolvingSymlinksInPath];
+ 	if (!dirUrl)
+ 		return;
++	const char* dirPath = [dirUrl.path UTF8String];
++	if (dirPath && !visitedDirs.insert (dirPath).second)
++		return;
+ 	NSDirectoryEnumerator* enumerator = [[NSFileManager defaultManager]
+ 	               enumeratorAtURL: dirUrl
+ 	    includingPropertiesForKeys:nil
+@@ -237,13 +246,13 @@ void findModulesInDirectory (NSURL* dirUrl, Module::PathList& result)
+ 				continue;
+ 			if (!static_cast<NSNumber*> (resValue).boolValue)
+ 				continue;
+-			findModulesInDirectory (resolvedUrl, result);
++			findModulesInDirectory (resolvedUrl, result, visitedDirs);
+ 		}
+ 	}
+ }
+ 
+ //------------------------------------------------------------------------
+-void getModules (NSSearchPathDomainMask domain, Module::PathList& result)
++void getModules (NSSearchPathDomainMask domain, Module::PathList& result, VisitedDirs& visitedDirs)
+ {
+ 	NSURL* libraryUrl = [[NSFileManager defaultManager] URLForDirectory:NSLibraryDirectory
+ 	                                                           inDomain:domain
+@@ -262,11 +271,11 @@ void getModules (NSSearchPathDomainMask domain, Module::PathList& result)
+ 	    [[plugInsUrl URLByAppendingPathComponent:@"VST3"] URLByResolvingSymlinksInPath];
+ 	if (vst3Url == nil)
+ 		return;
+-	findModulesInDirectory (vst3Url, result);
++	findModulesInDirectory (vst3Url, result, visitedDirs);
+ }
+ 
+ //------------------------------------------------------------------------
+-void getApplicationModules (Module::PathList& result)
++void getApplicationModules (Module::PathList& result, VisitedDirs& visitedDirs)
+ {
+ 	auto bundle = CFBundleGetMainBundle ();
+ 	if (!bundle)
+@@ -280,7 +289,7 @@ void getApplicationModules (Module::PathList& result)
+ 	auto vst3Url = [resUrl URLByAppendingPathComponent:@"VST3"];
+ 	if (!vst3Url)
+ 		return;
+-	findModulesInDirectory (vst3Url, result);
++	findModulesInDirectory (vst3Url, result, visitedDirs);
+ }
+ 
+ //------------------------------------------------------------------------
+@@ -354,10 +363,11 @@ Module::Ptr Module::create (const std::string& path, std::string& errorDescripti
+ Module::PathList Module::getModulePaths ()
+ {
+ 	PathList list;
+-	getModules (NSUserDomainMask, list);
+-	getModules (NSLocalDomainMask, list);
++	VisitedDirs visitedDirs;
++	getModules (NSUserDomainMask, list, visitedDirs);
++	getModules (NSLocalDomainMask, list, visitedDirs);
+ 	// TODO getModules (NSNetworkDomainMask, list);
+-	getApplicationModules (list);
++	getApplicationModules (list, visitedDirs);
+ 	return list;
+ }
+ 
