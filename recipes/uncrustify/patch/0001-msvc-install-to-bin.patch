@@ -1,0 +1,15 @@
+Windows (MSVC) install layout: put uncrustify.exe under bin/ like on the other
+platforms. Upstream installs it to the prefix root next to cfg/ and doc/, while
+muse_deps tools are expected in <prefix>/bin.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -515,7 +515,7 @@
+ # Install
+ #
+ if(MSVC)
+-  install(TARGETS uncrustify DESTINATION ".")
++  install(TARGETS uncrustify DESTINATION "bin")
+   install(FILES ${uncrustify_docs}
+     DESTINATION "."
+   )
