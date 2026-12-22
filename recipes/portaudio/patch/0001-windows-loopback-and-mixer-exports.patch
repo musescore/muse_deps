@@ -56,7 +56,7 @@ diff --color -ruN a/include/pa_win_ds.h b/include/pa_win_ds.h
  }PaWinDirectSoundStreamInfo;
  
 -
-+PaError PaWinDS_GetDeviceGUID (PaDeviceIndex device, GUID* pGUID);
++PaError PaWinDS_GetDeviceGUID (PaDeviceIndex device, GUID** pGUID);
  
  #ifdef __cplusplus
  }
