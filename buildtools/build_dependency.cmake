@@ -388,6 +388,17 @@ function(_bd_fixup_installed os name install_dir depends_prefixes)
     _bd_relocatable_macos("${os}" "${name}" "${install_dir}" "${depends_prefixes}")
 endfunction()
 
+# Tools are consumed from <prefix>/bin (see extdeps_resolve), so a tool recipe
+# must install its executables there on every platform
+function(_bd_check_tool_layout recipe_dir name install_dir)
+    # Function scope: the recipe's DEP_* variables don't leak to the caller
+    include("${recipe_dir}/meta.cmake")
+    if(DEP_KIND STREQUAL "tool" AND NOT IS_DIRECTORY "${install_dir}/bin")
+        message(FATAL_ERROR "[${name}] tool installed without bin/ in ${install_dir}; "
+                            "fix the recipe so the executables go to <prefix>/bin")
+    endif()
+endfunction()
+
 # Create a signature of the recipe directory and its contents
 function(_bd_recipe_sig recipe_dir os arch out)
     set(_BD_ENGINE_REV 4)
@@ -576,6 +587,8 @@ function(build_dep)
 
     # Fix-up installed libraries
     _bd_fixup_installed("${BD_OS}" "${BD_NAME}" "${INSTALL}" "${BD_DEPENDS_PREFIXES}")
+
+    _bd_check_tool_layout("${BD_RECIPE_DIR}" "${BD_NAME}" "${INSTALL}")
 
     # Record the build signature
     file(WRITE "${_build_stamp}" "${_build_sig}")

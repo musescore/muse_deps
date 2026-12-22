@@ -482,6 +482,17 @@ function(_extdeps_use_prebuilt mode config out)
     endif()
 endfunction()
 
+# The directory with a prebuilt or locally built tool's executables: <prefix>/bin.
+# Older prebuilts of uncrustify for Windows (deps-20261204-102405 and before) have
+# uncrustify.exe at the prefix root, so fall back to the root when there is no bin/.
+function(_extdeps_tool_bin_dir local_path out)
+    if(IS_DIRECTORY "${local_path}/bin")
+        set(${out} "${local_path}/bin" PARENT_SCOPE)
+    else()
+        set(${out} "${local_path}" PARENT_SCOPE)
+    endif()
+endfunction()
+
 # Resolve one dependency
 function(extdeps_resolve name version mode local_path os arch config)
     if(COMMAND ${name}_resolve_override)
@@ -531,7 +542,8 @@ function(extdeps_resolve name version mode local_path os arch config)
                     _extdeps_build("${name}" "${local_path}" "${os}" "${arch}" "RelWithDebInfo")
                 endif()
             endif()
-            set_property(GLOBAL PROPERTY ${name}_BIN_DIR "${local_path}/bin")
+            _extdeps_tool_bin_dir("${local_path}" _bin_dir)
+            set_property(GLOBAL PROPERTY ${name}_BIN_DIR "${_bin_dir}")
         endif()
 
     else()
